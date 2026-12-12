@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت مالی شخصی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <h1>مدیریت مالی شخصی</h1>
+      <p class="subtitle">ثبت درآمد و هزینه، بودجه ماهانه و مشاهده نمودارهای مالی</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- آمار -->
+    <section class="stats-grid" aria-label="آمار مالی">
+      <article class="card stat-card">
+        <span class="stat-label">موجودی کل</span>
+        <strong class="stat-value" id="totalBalance">۰ تومان</strong>
+      </article>
+      <article class="card stat-card income">
+        <span class="stat-label">درآمد این ماه</span>
+        <strong class="stat-value" id="monthIncome">۰ تومان</strong>
+      </article>
+      <article class="card stat-card expense">
+        <span class="stat-label">هزینه این ماه</span>
+        <strong class="stat-value" id="monthExpense">۰ تومان</strong>
+      </article>
+      <article class="card stat-card">
+        <span class="stat-label">بودجه باقی‌مانده این ماه</span>
+        <strong class="stat-value" id="budgetRemaining">—</strong>
+        <span class="stat-hint" id="budgetRemainingHint">بودجه‌ای تنظیم نشده است</span>
+      </article>
+    </section>
+
+    <div class="layout-grid">
+      <div class="main-column">
+        <!-- فرم ثبت / ویرایش -->
+        <section class="card">
+          <h2 id="formTitle">ثبت تراکنش جدید</h2>
+          <form id="txForm" novalidate>
+            <div class="field">
+              <span class="field-label" id="typeLabel">نوع تراکنش</span>
+              <div class="segmented" role="group" aria-labelledby="typeLabel">
+                <button type="button" class="type-btn" data-type="income" aria-pressed="true">درآمد</button>
+                <button type="button" class="type-btn" data-type="expense" aria-pressed="false">هزینه</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="titleInput">عنوان</label>
+              <input type="text" id="titleInput" placeholder="مثلاً خرید مواد غذایی" autocomplete="off">
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="amountInput">مبلغ (تومان)</label>
+                <input type="text" id="amountInput" inputmode="numeric" placeholder="مثلاً ۲۵۰٬۰۰۰" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="categorySelect">دسته‌بندی</label>
+                <select id="categorySelect"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="dateInput">تاریخ</label>
+                <input type="date" id="dateInput">
+              </div>
+              <div class="field">
+                <label for="noteInput">یادداشت (اختیاری)</label>
+                <input type="text" id="noteInput" placeholder="توضیح کوتاه" autocomplete="off">
+              </div>
+            </div>
+
+            <p class="error-text" id="formError" role="alert" hidden></p>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitBtn">ثبت تراکنش</button>
+              <button type="button" class="btn btn-secondary" id="cancelEditBtn" hidden>لغو ویرایش</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- بودجه ماهانه -->
+        <section class="card">
+          <h2>بودجه ماهانه</h2>
+          <form id="budgetForm" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="budgetAmountInput">مبلغ بودجه این ماه (تومان)</label>
+                <input type="text" id="budgetAmountInput" inputmode="numeric" placeholder="مثلاً ۱۰٬۰۰۰٬۰۰۰" autocomplete="off">
+              </div>
+              <div class="form-actions budget-actions">
+                <button type="submit" class="btn btn-primary" id="budgetSaveBtn">ذخیره بودجه</button>
+                <button type="button" class="btn btn-danger-ghost" id="budgetDeleteBtn">حذف بودجه</button>
+              </div>
+            </div>
+          </form>
+          <p class="error-text" id="budgetError" role="alert" hidden></p>
+          <div class="budget-progress-wrap" id="budgetProgressWrap" hidden>
+            <div class="budget-bar"><div class="budget-bar-fill" id="budgetBarFill"></div></div>
+            <p class="budget-info" id="budgetInfoText"></p>
+          </div>
+        </section>
+
+        <!-- نمودارها -->
+        <section class="card">
+          <h2 id="donutTitle">هزینه‌ها بر اساس دسته‌بندی</h2>
+          <div class="chart-wrap">
+            <canvas id="donutCanvas" height="220" aria-label="نمودار دونات هزینه‌ها بر اساس دسته‌بندی"></canvas>
+          </div>
+          <ul class="legend" id="donutLegend"></ul>
+        </section>
+
+        <section class="card">
+          <h2>درآمد و هزینه ۶ ماه اخیر</h2>
+          <div class="chart-wrap">
+            <canvas id="barCanvas" height="220" aria-label="نمودار درآمد و هزینه شش ماه اخیر"></canvas>
+          </div>
+          <ul class="legend legend-inline">
+            <li><span class="legend-dot income-dot"></span> درآمد</li>
+            <li><span class="legend-dot expense-dot"></span> هزینه</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="side-column">
+        <!-- جستجو و فیلتر -->
+        <section class="card">
+          <h2>جستجو و فیلتر</h2>
+          <div class="field">
+            <label for="searchInput">جستجو در عنوان، یادداشت یا دسته‌بندی</label>
+            <input type="text" id="searchInput" placeholder="عبارت مورد نظر…" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="typeFilter">نوع</label>
+              <select id="typeFilter">
+                <option value="all">همه</option>
+                <option value="income">درآمد</option>
+                <option value="expense">هزینه</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="categoryFilter">دسته‌بندی</label>
+              <select id="categoryFilter"></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- فهرست تراکنش‌ها -->
+        <section class="card">
+          <div class="list-head">
+            <h2>تراکنش‌ها</h2>
+            <span class="tx-count" id="txCount"></span>
+          </div>
+          <ul class="tx-list" id="txList"></ul>
+          <p class="empty-state" id="listEmpty" hidden>تراکنشی برای نمایش وجود ندارد.</p>
+        </section>
+
+        <!-- مدیریت داده -->
+        <section class="card">
+          <h2>مدیریت داده</h2>
+          <p class="hint">داده‌های شما فقط در مرورگر (localStorage) ذخیره می‌شوند. برای پشتیبان‌گیری می‌توانید خروجی JSON بگیرید.</p>
+          <div class="data-actions">
+            <button type="button" class="btn btn-secondary" id="exportBtn">خروجی JSON</button>
+            <button type="button" class="btn btn-secondary" id="importBtn">ورودی JSON</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+            <button type="button" class="btn btn-secondary" id="loadSamplesBtn">بارگذاری داده نمونه</button>
+            <button type="button" class="btn btn-danger-ghost" id="clearAllBtn">حذف همه تراکنش‌ها</button>
+          </div>
+          <p class="hint" id="dataMsg" role="status"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">مدیریت مالی شخصی — داده‌ها روی دستگاه شما ذخیره می‌شوند.</div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
